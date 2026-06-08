@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaddyPulse-DMRV — High-Frequency Rice Methane MRV | CarbonFarm</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #4ade80;
+  --primary-glow: rgba(74, 222, 128, 0.4);
+  --secondary: #f59e0b;
+  --accent: #38bdf8;
+  --warning: #f59e0b;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --bg-dark: #050d09;
+  --bg-card: #0a1812;
+  --bg-elevated: #11231a;
+  --text-primary: #f0fdf4;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --border: #1f3a2a;
+  --paddy-gradient: linear-gradient(135deg, #4ade80 0%, #38bdf8 50%, #f59e0b 100%);
+  --sar-amber: #fbbf24;
+  --water-blue: #38bdf8;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Sora', sans-serif;
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse at 0% 100%, rgba(74, 222, 128, 0.10) 0%, transparent 50%),
+    radial-gradient(ellipse at 100% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(245, 158, 11, 0.04) 0%, transparent 70%);
+}
+
+.header {
+  background: linear-gradient(180deg, rgba(74, 222, 128, 0.06) 0%, transparent 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 2rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(20px);
+}
+.header-content { max-width: 1800px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+.logo { display: flex; align-items: center; gap: 0.75rem; }
+.logo-icon {
+  width: 46px; height: 46px; background: var(--paddy-gradient);
+  border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem; position: relative;
+}
+.logo-icon::after {
+  content: ''; position: absolute; inset: -2px; background: var(--paddy-gradient);
+  border-radius: 14px; z-index: -1; opacity: 0.5; filter: blur(10px);
+}
+.logo-text {
+  font-size: 1.5rem; font-weight: 800;
+  background: var(--paddy-gradient);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.logo-subtitle {
+  font-size: 0.6rem; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 3px; font-weight: 500;
+}
+.header-badges { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.badge {
+  background: var(--bg-card); border: 1px solid var(--border);
+  padding: 0.35rem 0.7rem; border-radius: 6px;
+  font-size: 0.65rem; color: var(--text-secondary); font-family: 'Fira Code', monospace;
+}
+.badge.live { background: rgba(74, 222, 128, 0.15); border-color: var(--primary); color: var(--primary); }
+.badge.live::before {
+  content: ''; display: inline-block; width: 6px; height: 6px;
+  background: var(--primary); border-radius: 50%; margin-right: 5px;
+  animation: livePulse 1.5s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--primary-glow); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 8px transparent; }
+}
+
+.main { max-width: 1800px; margin: 0 auto; padding: 1.5rem 2rem; }
+.hero { text-align: center; margin-bottom: 1.5rem; }
+.hero h1 {
+  font-size: 2.4rem; font-weight: 800; margin-bottom: 0.4rem;
+  background: var(--paddy-gradient);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero p { color: var(--text-secondary); font-size: 1rem; }
+
+.workspace { display: grid; grid-template-columns: 1fr 420px; gap: 1.25rem; }
+@media (max-width: 1300px) { .workspace { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+}
+.card-header {
+  padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.4) 0%, transparent 100%);
+}
+.card-title { font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+.card-body { padding: 1.25rem; }
+
+/* Dagster asset graph */
+.dag-container {
+  position: relative; background: var(--bg-dark);
+  border-radius: 12px; padding: 1.5rem; overflow: hidden;
+  min-height: 420px; margin-bottom: 1rem;
+  background-image:
+    linear-gradient(rgba(74, 222, 128, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74, 222, 128, 0.05) 1px, transparent 1px);
+  background-size: 30px 30px;
+}
+
+.dag-svg { position: absolute; inset: 0; pointer-events: none; }
+
+.asset-node {
+  position: absolute; background: var(--bg-elevated);
+  border: 2px solid var(--border); border-radius: 10px;
+  padding: 0.7rem 0.9rem; min-width: 170px; cursor: pointer;
+  transition: all 0.3s; z-index: 2;
+}
+.asset-node:hover { transform: translateY(-2px); border-color: var(--primary); }
+.asset-node.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.15), 0 0 30px rgba(74, 222, 128, 0.3);
+}
+.asset-node.materialized { border-color: var(--success); background: rgba(34, 197, 94, 0.08); }
+.asset-node.running { border-color: var(--sar-amber); background: rgba(251, 191, 36, 0.08); }
+.asset-node.running::before {
+  content: ''; position: absolute; inset: -2px; border-radius: 10px;
+  border: 2px solid var(--sar-amber); animation: nodeRun 1.2s ease-in-out infinite;
+}
+@keyframes nodeRun {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.asset-node.failed { border-color: var(--danger); background: rgba(239, 68, 68, 0.08); }
+
+.asset-name {
+  font-size: 0.75rem; font-weight: 700;
+  font-family: 'Fira Code', monospace; margin-bottom: 0.25rem;
+}
+.asset-meta { font-size: 0.6rem; color: var(--text-muted); }
+.asset-status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  display: inline-block; margin-right: 5px; background: var(--text-muted);
+}
+.asset-node.materialized .asset-status-dot { background: var(--success); }
+.asset-node.running .asset-status-dot { background: var(--sar-amber); animation: pulse 1s ease-in-out infinite; }
+.asset-node.failed .asset-status-dot { background: var(--danger); }
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.3); }
+}
+
+.edge-line { stroke: var(--border); stroke-width: 2; fill: none; transition: stroke 0.3s; }
+.edge-line.active { stroke: var(--primary); stroke-width: 2.5; }
+.edge-line.flowing { stroke: var(--primary); stroke-dasharray: 6 4; animation: flow 1s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -10; } }
+
+/* Stats Bar */
+.stats-bar {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem; background: var(--bg-elevated);
+  padding: 1rem; border-radius: 12px; margin-bottom: 1rem;
+}
+.stat-item { text-align: center; }
+.stat-value { font-size: 1.4rem; font-weight: 700; font-family: 'Fira Code', monospace; }
+.stat-value.paddies { color: var(--primary); }
+.stat-value.methane { color: var(--sar-amber); }
+.stat-value.credits { color: var(--water-blue); }
+.stat-value.latency { color: var(--accent); }
+.stat-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.2rem; }
+
+/* Controls */
+.controls { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.control-btn {
+  flex: 1; min-width: 130px; padding: 0.75rem;
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text-primary);
+  font-family: 'Sora', sans-serif; font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; transition: all 0.3s;
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+}
+.control-btn:hover { border-color: var(--primary); background: rgba(74, 222, 128, 0.1); }
+.control-btn.active { border-color: var(--primary); background: rgba(74, 222, 128, 0.2); color: var(--primary); }
+
+/* Partition Calendar */
+.partition-section {
+  background: var(--bg-elevated); border-radius: 12px;
+  padding: 1rem; margin-bottom: 1rem;
+}
+.partition-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.partition-title { font-size: 0.8rem; font-weight: 600; }
+.partition-grid {
+  display: grid; grid-template-columns: repeat(26, 1fr);
+  gap: 3px; padding: 0.5rem; background: var(--bg-dark); border-radius: 8px;
+}
+.partition-cell {
+  aspect-ratio: 1; background: var(--border); border-radius: 2px;
+  cursor: pointer; transition: all 0.2s;
+}
+.partition-cell:hover { transform: scale(1.4); z-index: 2; }
+.partition-cell.materialized { background: var(--primary); }
+.partition-cell.running { background: var(--sar-amber); animation: pulse 1s ease-in-out infinite; }
+.partition-cell.failed { background: var(--danger); }
+.partition-cell.empty { background: var(--border); opacity: 0.3; }
+
+/* Sidebar */
+.sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+/* Region Status */
+.region-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.region-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.65rem 0.85rem; background: var(--bg-elevated);
+  border-radius: 10px; border-left: 3px solid var(--success);
+}
+.region-item.warning { border-left-color: var(--warning); }
+.region-item.error { border-left-color: var(--danger); }
+.region-name { font-size: 0.8rem; font-weight: 600; }
+.region-flag { font-size: 1rem; margin-right: 0.4rem; }
+.region-meta { font-size: 0.65rem; color: var(--text-muted); font-family: 'Fira Code', monospace; }
+.region-paddies {
+  font-size: 0.75rem; font-weight: 700; color: var(--primary);
+  font-family: 'Fira Code', monospace;
+}
+
+/* Scene Queue */
+.scene-queue { max-height: 220px; overflow-y: auto; }
+.scene-item {
+  display: flex; gap: 0.65rem; padding: 0.65rem;
+  background: var(--bg-elevated); border-radius: 8px;
+  margin-bottom: 0.4rem; border-left: 3px solid var(--water-blue);
+}
+.scene-item.processing { border-left-color: var(--sar-amber); }
+.scene-item.done { border-left-color: var(--success); opacity: 0.7; }
+.scene-icon {
+  width: 32px; height: 32px; background: rgba(56, 189, 248, 0.15);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+}
+.scene-content { flex: 1; }
+.scene-id { font-size: 0.75rem; font-weight: 600; font-family: 'Fira Code', monospace; }
+.scene-meta { font-size: 0.6rem; color: var(--text-muted); }
+
+/* Issuance Preview */
+.issuance-card {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.08), rgba(56, 189, 248, 0.08));
+  border: 1px solid var(--border); border-radius: 12px; padding: 1rem;
+}
+.issuance-cycle { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+.issuance-amount {
+  font-size: 1.8rem; font-weight: 800; font-family: 'Fira Code', monospace;
+  background: var(--paddy-gradient);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin: 0.3rem 0;
+}
+.issuance-unit { font-size: 0.7rem; color: var(--text-secondary); }
+.issuance-eta { font-size: 0.7rem; color: var(--primary); margin-top: 0.5rem; font-family: 'Fira Code', monospace; }
+.issuance-progress {
+  height: 4px; background: var(--bg-dark); border-radius: 2px;
+  margin-top: 0.75rem; overflow: hidden;
+}
+.issuance-progress-fill {
+  height: 100%; background: var(--paddy-gradient);
+  border-radius: 2px; transition: width 0.5s;
+}
+
+/* Processing overlay */
+.processing-overlay {
+  position: fixed; inset: 0; background: rgba(5, 13, 9, 0.97);
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 1000; backdrop-filter: blur(10px);
+}
+.processing-overlay.active { display: flex; }
+.sat-animation {
+  width: 120px; height: 120px; position: relative; margin-bottom: 2rem;
+}
+.sat-orbit {
+  position: absolute; inset: 0; border: 2px dashed var(--border);
+  border-radius: 50%; animation: orbit 4s linear infinite;
+}
+.sat-orbit::before {
+  content: '🛰️'; position: absolute; top: -12px; left: 50%;
+  transform: translateX(-50%); font-size: 1.5rem;
+}
+.sat-earth {
+  position: absolute; inset: 30px; background: var(--paddy-gradient);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; box-shadow: 0 0 40px var(--primary-glow);
+}
+@keyframes orbit { to { transform: rotate(360deg); } }
+
+.processing-text { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.processing-stage { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem; font-family: 'Fira Code', monospace; }
+.processing-progress { width: 280px; height: 5px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; }
+.processing-bar { height: 100%; background: var(--paddy-gradient); width: 0%; transition: width 0.3s; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 1.5rem; right: 1.5rem;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 0.85rem 1.25rem;
+  display: flex; align-items: center; gap: 0.6rem;
+  box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+  transform: translateY(100px); opacity: 0;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1000;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast-icon { font-size: 1.3rem; }
+.toast-title { font-size: 0.85rem; font-weight: 600; }
+.toast-message { font-size: 0.7rem; color: var(--text-muted); }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-dark); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-content">
+    <div class="logo">
+      <div class="logo-icon">🌾</div>
+      <div>
+        <div class="logo-text">PaddyPulse-DMRV</div>
+        <div class="logo-subtitle">CarbonFarm · High-Frequency Rice MRV</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge live">● Pipeline Active</span>
+      <span class="badge">Dagster Orchestrated</span>
+      <span class="badge">Sentinel-1 SAR</span>
+      <span class="badge">Verra VM0051</span>
+      <span class="badge">DNDC Tier 3</span>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="hero">
+    <h1>🛰️ High-Frequency Rice Methane MRV</h1>
+    <p>From annual end-of-season batches to monthly Verra issuance — every paddy, every Sentinel pass, every emission factor.</p>
+  </div>
+
+  <div class="workspace">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">🔀 Dagster Asset Graph · vietnam_mekong_2026</h3>
+        <span style="font-size: 0.7rem; color: var(--text-muted); font-family: 'Fira Code';">partition: 2026-06-08</span>
+      </div>
+      <div class="card-body">
+        <div class="stats-bar">
+          <div class="stat-item">
+            <div class="stat-value paddies" id="paddiesValue">0</div>
+            <div class="stat-label">Paddies Processed</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value methane" id="methaneValue">0</div>
+            <div class="stat-label">tCH₄e Avoided</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value credits" id="creditsValue">0</div>
+            <div class="stat-label">Credits Ready</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value latency" id="latencyValue">—</div>
+            <div class="stat-label">Asset Latency (s)</div>
+          </div>
+        </div>
+
+        <div class="dag-container" id="dagContainer">
+          <svg class="dag-svg" id="dagSvg" viewBox="0 0 800 380" preserveAspectRatio="none"></svg>
+          <!-- Asset nodes positioned absolutely -->
+          <div class="asset-node" id="node-1" style="left: 2%; top: 30%;">
+            <div class="asset-name"><span class="asset-status-dot"></span>sentinel1_grd_raw</div>
+            <div class="asset-meta">SAR · 10m · Sensor</div>
+          </div>
+          <div class="asset-node" id="node-2" style="left: 22%; top: 8%;">
+            <div class="asset-name"><span class="asset-status-dot"></span>paddy_boundaries</div>
+            <div class="asset-meta">PostGIS · ~12k geoms</div>
+          </div>
+          <div class="asset-node" id="node-3" style="left: 22%; top: 55%;">
+            <div class="asset-name"><span class="asset-status-dot"></span>sar_preprocessed</div>
+            <div class="asset-meta">Terrain corrected</div>
+          </div>
+          <div class="asset-node" id="node-4" style="left: 44%; top: 30%;">
+            <div class="asset-name"><span class="asset-status-dot"></span>water_regime_clf</div>
+            <div class="asset-meta">XGBoost · AWD/CF</div>
+          </div>
+          <div class="asset-node" id="node-5" style="left: 66%; top: 8%;">
+            <div class="asset-name"><span class="asset-status-dot"></span>dndc_tier3_run</div>
+            <div class="asset-meta">Regrow Ag · pipes</div>
+          </div>
+          <div class="asset-node" id="node-6" style="left: 66%; top: 55%;">
+            <div class="asset-name"><span class="asset-status-dot"></span>emission_factors</div>
+            <div class="asset-meta">VM0051 compliant</div>
+          </div>
+          <div class="asset-node" id="node-7" style="left: 86%; top: 30%;">
+            <div class="asset-name"><span class="asset-status-dot"></span>verra_issuance_pkg</div>
+            <div class="asset-meta">JSON-LD · dMRV</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="control-btn" id="runBtn" onclick="runPipeline()">
+            <span id="runIcon">▶️</span>
+            <span id="runText">Materialize All</span>
+          </button>
+          <button class="control-btn" onclick="backfillPartitions()">
+            ⏪ Backfill 30d
+          </button>
+          <button class="control-btn" onclick="triggerSensor()">
+            🛰️ Trigger Sensor
+          </button>
+          <button class="control-btn" onclick="resetPipeline()">
+            🔄 Reset
+          </button>
+        </div>
+
+        <div class="partition-section">
+          <div class="partition-header">
+            <span class="partition-title">📅 Daily Partitions · last 26 weeks (paddy_id × date)</span>
+            <span style="font-size: 0.65rem; color: var(--text-muted); font-family: 'Fira Code';" id="partitionStatus">182 / 182 materialized</span>
+          </div>
+          <div class="partition-grid" id="partitionGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">🌍 Active Missions</h3>
+          <span style="font-size: 0.65rem; color: var(--text-muted);">6 regions</span>
+        </div>
+        <div class="card-body">
+          <div class="region-list" id="regionList">
+            <div class="region-item">
+              <div>
+                <div class="region-name"><span class="region-flag">🇻🇳</span>Vietnam · Mekong Delta</div>
+                <div class="region-meta">Mars · VM0051 · monthly</div>
+              </div>
+              <div class="region-paddies">12,408</div>
+            </div>
+            <div class="region-item">
+              <div>
+                <div class="region-name"><span class="region-flag">🇹🇭</span>Thailand · Central Plain</div>
+                <div class="region-meta">Ebro · VM0051 · monthly</div>
+              </div>
+              <div class="region-paddies">8,720</div>
+            </div>
+            <div class="region-item warning">
+              <div>
+                <div class="region-name"><span class="region-flag">🇮🇳</span>India · Punjab</div>
+                <div class="region-meta">PnP · Gold Standard · pilot</div>
+              </div>
+              <div class="region-paddies">3,140</div>
+            </div>
+            <div class="region-item">
+              <div>
+                <div class="region-name"><span class="region-flag">🇮🇳</span>India · Karnataka</div>
+                <div class="region-meta">InQube · VM0051</div>
+              </div>
+              <div class="region-paddies">5,260</div>
+            </div>
+            <div class="region-item warning">
+              <div>
+                <div class="region-name"><span class="region-flag">🇰🇭</span>Cambodia · Tonle Sap</div>
+                <div class="region-meta">Onboarding · Q3 2026</div>
+              </div>
+              <div class="region-paddies">1,820</div>
+            </div>
+            <div class="region-item">
+              <div>
+                <div class="region-name"><span class="region-flag">🇵🇭</span>Philippines · Nueva Ecija</div>
+                <div class="region-meta">Onboarding · Q3 2026</div>
+              </div>
+              <div class="region-paddies">2,940</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📡 Sentinel-1 Scene Queue</h3>
+          <span style="font-size: 0.65rem; color: var(--text-muted);" id="queueCount">0 queued</span>
+        </div>
+        <div class="card-body">
+          <div class="scene-queue" id="sceneQueue">
+            <div style="color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 1rem;">
+              Trigger sensor to fetch scenes
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">💎 Next Issuance Window</h3>
+        </div>
+        <div class="card-body">
+          <div class="issuance-card">
+            <div class="issuance-cycle">JUNE 2026 · MONTHLY CYCLE</div>
+            <div class="issuance-amount" id="issuanceAmount">2,184</div>
+            <div class="issuance-unit">tCO₂e · projected credits</div>
+            <div class="issuance-eta">→ Verra registry submission in 4 days</div>
+            <div class="issuance-progress">
+              <div class="issuance-progress-fill" id="issuanceProgress" style="width: 86%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="processing-overlay" id="processingOverlay">
+  <div class="sat-animation">
+    <div class="sat-orbit"></div>
+    <div class="sat-earth">🌏</div>
+  </div>
+  <div class="processing-text">Materializing Asset Graph...</div>
+  <div class="processing-stage" id="processingStage">Fetching Sentinel-1 GRD scenes...</div>
+  <div class="processing-progress">
+    <div class="processing-bar" id="processingBar"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <span class="toast-icon">✅</span>
+  <div class="toast-content">
+    <div class="toast-title" id="toastTitle">Success!</div>
+    <div class="toast-message" id="toastMessage">Pipeline materialized</div>
+  </div>
+</div>
+
+<script>
+// ============ State ============
+let isRunning = false;
+let paddies = 0, methane = 0, credits = 0;
+let queueItems = [];
+const NODE_COUNT = 7;
+
+// ============ DAG edges ============
+// Define edges: [from, to]
+const edges = [
+  [1, 3], [3, 4], [2, 4], [4, 5], [4, 6], [5, 7], [6, 7]
+];
+
+function drawEdges() {
+  const svg = document.getElementById('dagSvg');
+  const container = document.getElementById('dagContainer');
+  const rect = container.getBoundingClientRect();
+  svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+  svg.innerHTML = '';
+
+  edges.forEach(([from, to], idx) => {
+    const fromEl = document.getElementById(`node-${from}`);
+    const toEl = document.getElementById(`node-${to}`);
+    const fr = fromEl.getBoundingClientRect();
+    const tr = toEl.getBoundingClientRect();
+    const cr = container.getBoundingClientRect();
+
+    const x1 = fr.right - cr.left;
+    const y1 = fr.top + fr.height / 2 - cr.top;
+    const x2 = tr.left - cr.left;
+    const y2 = tr.top + tr.height / 2 - cr.top;
+    const midX = (x1 + x2) / 2;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('class', 'edge-line');
+    path.setAttribute('id', `edge-${from}-${to}`);
+    svg.appendChild(path);
+  });
+}
+
+// ============ Partition grid ============
+function generatePartitions() {
+  const grid = document.getElementById('partitionGrid');
+  // 7 rows × 26 weeks = 182 cells
+  let html = '';
+  for (let i = 0; i < 182; i++) {
+    const r = Math.random();
+    let cls = 'materialized';
+    if (r < 0.02) cls = 'failed';
+    else if (i > 178) cls = 'empty';
+    html += `<div class="partition-cell ${cls}" title="paddy-day partition"></div>`;
+  }
+  grid.innerHTML = html;
+}
+
+// ============ Pipeline run ============
+function runPipeline() {
+  if (isRunning) return;
+  const overlay = document.getElementById('processingOverlay');
+  const bar = document.getElementById('processingBar');
+  const stage = document.getElementById('processingStage');
+
+  overlay.classList.add('active');
+
+  const stages = [
+    'Fetching Sentinel-1 GRD scenes from Copernicus...',
+    'Terrain correcting SAR backscatter...',
+    'Loading paddy boundary geometries from PostGIS...',
+    'Running water regime classifier (AWD vs CF)...',
+    'Triggering Regrow DNDC Tier 3 via Dagster Pipes...',
+    'Computing VM0051 emission factors...',
+    'Packaging dMRV bundle for Verra registry...'
+  ];
+
+  let progress = 0, stageIdx = 0;
+  const tick = setInterval(() => {
+    progress += Math.random() * 14 + 6;
+    if (progress > 100) progress = 100;
+    bar.style.width = progress + '%';
+    const newStage = Math.min(Math.floor((progress / 100) * stages.length), stages.length - 1);
+    if (newStage !== stageIdx) { stageIdx = newStage; stage.textContent = stages[stageIdx]; }
+    if (progress >= 100) {
+      clearInterval(tick);
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        animateAssetGraph();
+      }, 400);
+    }
+  }, 90);
+}
+
+function animateAssetGraph() {
+  isRunning = true;
+  document.getElementById('runBtn').classList.add('active');
+  document.getElementById('runIcon').textContent = '⏸️';
+  document.getElementById('runText').textContent = 'Pipeline Running';
+
+  // Reset all nodes
+  for (let i = 1; i <= NODE_COUNT; i++) {
+    const n = document.getElementById(`node-${i}`);
+    n.classList.remove('materialized', 'running', 'failed', 'active');
+  }
+  // Reset edges
+  edges.forEach(([f, t]) => {
+    const e = document.getElementById(`edge-${f}-${t}`);
+    if (e) e.classList.remove('active', 'flowing');
+  });
+
+  // Topological order: 1, 2, 3, 4, 5, 6, 7
+  const order = [1, 2, 3, 4, 5, 6, 7];
+  let idx = 0;
+
+  function step() {
+    if (idx >= order.length) {
+      // Complete
+      for (let i = 1; i <= NODE_COUNT; i++) {
+        const n = document.getElementById(`node-${i}`);
+        n.classList.remove('running');
+        n.classList.add('materialized');
+      }
+      isRunning = false;
+      document.getElementById('runBtn').classList.remove('active');
+      document.getElementById('runIcon').textContent = '▶️';
+      document.getElementById('runText').textContent = 'Materialize All';
+      finalizeStats();
+      showToast('Pipeline Complete', 'All 7 assets materialized · Verra package ready');
+      return;
+    }
+
+    const cur = order[idx];
+    const node = document.getElementById(`node-${cur}`);
+    node.classList.remove('materialized');
+    node.classList.add('running');
+
+    // Light up incoming edges
+    edges.forEach(([f, t]) => {
+      if (t === cur) {
+        const e = document.getElementById(`edge-${f}-${t}`);
+        if (e) { e.classList.add('flowing'); }
+      }
+    });
+
+    // Update stats incrementally
+    incrementStats(cur);
+
+    setTimeout(() => {
+      node.classList.remove('running');
+      node.classList.add('materialized');
+      edges.forEach(([f, t]) => {
+        if (t === cur) {
+          const e = document.getElementById(`edge-${f}-${t}`);
+          if (e) { e.classList.remove('flowing'); e.classList.add('active'); }
+        }
+      });
+      idx++;
+      step();
+    }, 700 + Math.random() * 400);
+  }
+
+  step();
+}
+
+function incrementStats(nodeId) {
+  // Different nodes contribute different stats
+  if (nodeId === 3) { paddies = 4200; }
+  else if (nodeId === 4) { paddies = 8650; }
+  else if (nodeId === 5) { methane = 87.4; }
+  else if (nodeId === 6) { methane = 124.6; credits = 1450; }
+  else if (nodeId === 7) { paddies = 12408; methane = 138.2; credits = 2184; }
+  updateStats();
+}
+
+function finalizeStats() {
+  paddies = 12408; methane = 138.2; credits = 2184;
+  updateStats();
+  document.getElementById('latencyValue').textContent = (1.4 + Math.random() * 0.6).toFixed(1);
+}
+
+function updateStats() {
+  document.getElementById('paddiesValue').textContent = paddies.toLocaleString();
+  document.getElementById('methaneValue').textContent = methane.toFixed(1);
+  document.getElementById('creditsValue').textContent = credits.toLocaleString();
+}
+
+// ============ Backfill ============
+function backfillPartitions() {
+  const cells = document.querySelectorAll('.partition-cell');
+  const failedCells = Array.from(cells).filter(c => c.classList.contains('failed'));
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i >= failedCells.length) {
+      clearInterval(interval);
+      showToast('Backfill Complete', `${failedCells.length} failed partitions rerun`);
+      return;
+    }
+    const c = failedCells[i];
+    c.classList.remove('failed');
+    c.classList.add('running');
+    setTimeout(() => {
+      c.classList.remove('running');
+      c.classList.add('materialized');
+    }, 400);
+    i++;
+  }, 180);
+  showToast('Backfill Started', `Rerunning ${failedCells.length} failed partitions`);
+}
+
+// ============ Sensor trigger ============
+function triggerSensor() {
+  const newScenes = [
+    { id: 'S1A_IW_GRDH_2026-06-08T22:14', region: 'Mekong · VNM', size: '1.2 GB' },
+    { id: 'S1A_IW_GRDH_2026-06-08T22:16', region: 'Mekong · VNM', size: '1.4 GB' },
+    { id: 'S1B_IW_GRDH_2026-06-08T11:02', region: 'Punjab · IND', size: '980 MB' }
+  ];
+  queueItems = [...newScenes, ...queueItems].slice(0, 8);
+  renderQueue();
+  showToast('🛰️ Sensor Fired', `${newScenes.length} new scenes queued`);
+
+  // Process scenes
+  newScenes.forEach((scene, i) => {
+    setTimeout(() => {
+      const item = queueItems.find(q => q.id === scene.id);
+      if (item) { item.status = 'processing'; renderQueue(); }
+    }, 600 + i * 300);
+    setTimeout(() => {
+      const item = queueItems.find(q => q.id === scene.id);
+      if (item) { item.status = 'done'; renderQueue(); }
+    }, 2200 + i * 400);
+  });
+}
+
+function renderQueue() {
+  const q = document.getElementById('sceneQueue');
+  if (queueItems.length === 0) {
+    q.innerHTML = `<div style="color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 1rem;">Trigger sensor to fetch scenes</div>`;
+    document.getElementById('queueCount').textContent = '0 queued';
+    return;
+  }
+  q.innerHTML = queueItems.map(s => `
+    <div class="scene-item ${s.status || ''}">
+      <div class="scene-icon">${s.status === 'done' ? '✓' : s.status === 'processing' ? '⚙️' : '📡'}</div>
+      <div class="scene-content">
+        <div class="scene-id">${s.id}</div>
+        <div class="scene-meta">${s.region} · ${s.size}</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('queueCount').textContent = `${queueItems.length} queued`;
+}
+
+// ============ Reset ============
+function resetPipeline() {
+  paddies = 0; methane = 0; credits = 0;
+  updateStats();
+  document.getElementById('latencyValue').textContent = '—';
+  for (let i = 1; i <= NODE_COUNT; i++) {
+    const n = document.getElementById(`node-${i}`);
+    n.classList.remove('materialized', 'running', 'failed', 'active');
+  }
+  edges.forEach(([f, t]) => {
+    const e = document.getElementById(`edge-${f}-${t}`);
+    if (e) e.classList.remove('active', 'flowing');
+  });
+  queueItems = [];
+  renderQueue();
+  generatePartitions();
+  showToast('Reset Complete', 'Pipeline state cleared');
+}
+
+// ============ Toast ============
+function showToast(title, msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastMessage').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============ Init ============
+function init() {
+  generatePartitions();
+  setTimeout(drawEdges, 100);
+  window.addEventListener('resize', () => setTimeout(drawEdges, 50));
+}
+init();
+</script>
+</body>
+</html>

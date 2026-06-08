@@ -1,0 +1,71 @@
+[tool.poetry]
+name = "paddypulse-dmrv"
+version = "0.1.0"
+description = "High-frequency dMRV pipeline for rice methane carbon credits (Verra VM0051)"
+authors = ["Sameer M. <sameer@example.com>"]
+readme = "README.md"
+packages = [{ include = "paddypulse" }]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+
+# Orchestration
+dagster = "^1.8.0"
+dagster-postgres = "^0.24.0"
+dagster-aws = "^0.24.0"
+
+# Geospatial / SAR
+rasterio = "^1.3.10"
+xarray = "^2024.6.0"
+rioxarray = "^0.15.0"
+shapely = "^2.0.4"
+pyproj = "^3.6.1"
+pystac-client = "^0.8.3"      # Sentinel-1 via Copernicus STAC
+
+# ML
+scikit-learn = "^1.5.0"
+xgboost = "^2.0.3"
+numpy = "^1.26.0"
+pandas = "^2.2.0"
+joblib = "^1.4.2"
+
+# Database
+asyncpg = "^0.29.0"
+sqlalchemy = { version = "^2.0.30", extras = ["asyncio"] }
+geoalchemy2 = "^0.15.0"
+
+# API
+fastapi = "^0.111.0"
+uvicorn = { version = "^0.30.0", extras = ["standard"] }
+pydantic = "^2.7.0"
+pydantic-settings = "^2.3.0"
+
+# Misc
+python-dotenv = "^1.0.1"
+structlog = "^24.2.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.2.0"
+pytest-asyncio = "^0.23.7"
+ruff = "^0.4.8"
+mypy = "^1.10.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "RUF"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
